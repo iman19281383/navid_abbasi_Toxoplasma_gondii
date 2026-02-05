@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <meta name="description" content="نمودار درختی جامع توکسوپلاسموز - جلسه انگل‌شناسی پزشکی">
+    <title>نمودار درختی توکسوپلاسموز</title>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Vazirmatn', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 10px;
+            overflow-x: hidden;
+        }
+
+        .zoom-controls {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            display: flex;
+            gap: 10px;
+            background: rgba(255,255,255,0.95);
+            padding: 10px;
+            border-radius: 50px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+            backdrop-filter: blur(10px);
+        }
+
+        .zoom-btn {
+            width: 45px;
+            height: 45px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 50%;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: white;
+            font-weight: 700;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            box-shadow: 0 4px 15px rgba(102,126,234,0.4);
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .zoom-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(102,126,234,0.5);
+        }
+
+        .zoom-btn:active {
+            transform: scale(0.95);
+        }
+
+        .reset-btn {
+            border-radius: 25px;
+            padding: 0 20px;
+            width: auto;
+            font-size: 0.9rem;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            margin-bottom: 80px;
+            max-width: 100%;
+        }
+
+        .content {
+            padding: 20px;
+            transform-origin: top center;
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            will-change: transform;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: clamp(1.3rem, 5vw, 2rem);
+            font-weight: 800;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+            line-height: 1.3;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #718096;
+            font-size: clamp(0.7rem, 2.5vw, 0.9rem);
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+
+        .root {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        .root-node {
+            display: inline-block;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 12px 30px;
+            border-radius: 15px;
+            font-size: clamp(1rem, 4vw, 1.5rem);
+            font-weight: 700;
+            box-shadow: 0 10px 30px rgba(240,147,251,0.4);
+        }
+
+        .branches {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+
+        .branch {
+            background: #f7fafc;
+            border-radius: 15px;
+            border: 3px solid #e2e8f0;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            transition: box-shadow 0.3s ease;
+        }
+
+        .branch:hover {
+            box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+        }
+
+        .branch-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 20px;
+            font-size: clamp(1rem, 4vw, 1.3rem);
+            font-weight: 700;
+            text-align: center;
+            position: relative;
+            cursor: pointer;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            transition: background 0.3s ease;
+        }
+
+        .branch-header:active {
+            opacity: 0.9;
+        }
+
+        .branch-header::after {
+            content: '▼';
+            position: absolute;
+            left: 20px;
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            font-size: 0.9em;
+        }
+
+        .branch-header.collapsed::after {
+            transform: rotate(-90deg);
+        }
+
+        .branch-content {
+            padding: 20px;
+            font-size: clamp(0.8rem, 3vw, 0.95rem);
+            opacity: 1;
+            transform: scaleY(1);
+            transform-origin: top;
+            transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), padding 0.3s ease;
+            overflow: hidden;
+        }
+
+        .branch-content.collapsed {
+            opacity: 0;
+            transform: scaleY(0);
+            padding: 0 20px;
+            height: 0;
+        }
+
+        .section {
+            margin-bottom: 20px;
+            background: white;
+            padding: 15px;
+            border-radius: 12px;
+            border-right: 4px solid #667eea;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            transition: transform 0.2s ease;
+        }
+
+        .section:hover {
+            transform: translateX(-2px);
+        }
+
+        .section-title {
+            font-size: clamp(0.9rem, 3.5vw, 1.1rem);
+            font-weight: 700;
+            color: #2d3748;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .section-title::before {
+            content: '▸';
+            color: #667eea;
+            font-size: 1.2em;
+        }
+
+        .item {
+            margin-bottom: 8px;
+            padding: 8px 12px;
+            background: rgba(102,126,234,0.05);
+            border-radius: 8px;
+            line-height: 1.6;
+            color: #4a5568;
+            font-size: clamp(0.75rem, 2.8vw, 0.9rem);
+        }
+
+        .highlight {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            padding: 12px;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            font-weight: 600;
+            color: #744210;
+            font-size: clamp(0.75rem, 2.8vw, 0.9rem);
+            line-height: 1.5;
+        }
+
+        .species-box {
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+            padding: 10px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            font-size: clamp(0.75rem, 2.8vw, 0.9rem);
+            font-weight: 600;
+            text-align: center;
+            line-height: 1.4;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: clamp(0.7rem, 2.5vw, 0.85rem);
+            margin: 12px 0;
+            overflow-x: auto;
+            display: block;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            border-radius: 8px;
+        }
+
+        table tbody {
+            display: table;
+            width: 100%;
+        }
+
+        th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 10px 6px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 8px 6px;
+            border-bottom: 1px solid #e2e8f0;
+            text-align: center;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        .note {
+            background: #fff5f5;
+            border-right: 4px solid #fc8181;
+            padding: 10px;
+            border-radius: 8px;
+            margin: 10px 0;
+            font-size: clamp(0.7rem, 2.5vw, 0.85rem);
+            color: #742a2a;
+            line-height: 1.5;
+        }
+
+        .note::before {
+            content: '⚠️ ';
+            font-size: 1.1em;
+        }
+
+        .success {
+            background: #f0fff4;
+            border-right: 4px solid #48bb78;
+            padding: 10px;
+            border-radius: 8px;
+            margin: 10px 0;
+            font-size: clamp(0.7rem, 2.5vw, 0.85rem);
+            color: #22543d;
+            line-height: 1.5;
+        }
+
+        .success::before {
+            content: '✅ ';
+            font-size: 1.1em;
+        }
+
+        .subsection {
+            margin-right: 15px;
+            margin-bottom: 15px;
+        }
+
+        .subsection-title {
+            font-size: clamp(0.8rem, 3vw, 1rem);
+            font-weight: 600;
+            color: #4a5568;
+            margin-bottom: 8px;
+            padding: 8px;
+            background: rgba(102,126,234,0.1);
+            border-radius: 6px;
+        }
+
+        .arrow {
+            text-align: center;
+            color: #667eea;
+            font-size: clamp(1rem, 4vw, 1.3rem);
+            margin: 8px 0;
+            font-weight: 700;
+        }
+
+        .info-footer {
+            margin-top: 25px;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 15px;
+            color: white;
+            text-align: center;
+            font-size: clamp(0.75rem, 2.8vw, 0.95rem);
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+            margin-top: 15px;
+        }
+
+        .stat-box {
+            background: rgba(255,255,255,0.2);
+            padding: 15px;
+            border-radius: 12px;
+            backdrop-filter: blur(10px);
+            line-height: 1.6;
+        }
+
+        .emoji {
+            font-size: 1.2em;
+        }
+
+        .creator-credit {
+            margin-top: 20px;
+            padding: 20px;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border-radius: 15px;
+            text-align: center;
+            color: white;
+            font-size: clamp(0.9rem, 3vw, 1.1rem);
+            font-weight: 600;
+            box-shadow: 0 8px 25px rgba(240, 147, 251, 0.4);
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        .creator-icon {
+            font-size: 1.5em;
+            margin-left: 8px;
+            display: inline-block;
+            animation: wave 2s ease-in-out infinite;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes wave {
+            0%, 100% {
+                transform: rotate(0deg);
+            }
+            25% {
+                transform: rotate(20deg);
+            }
+            75% {
+                transform: rotate(-20deg);
+            }
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #667eea;
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #5568d3;
+        }
+
+        /* Loading state */
+        .loading {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
+        /* Tablet styles */
+        @media (min-width: 768px) {
+            body {
+                padding: 20px;
+            }
+
+            .content {
+                padding: 40px;
+            }
+
+            .branches {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .stats {
+                grid-template-columns: repeat(3, 1fr);
+            }
+
+            .zoom-controls {
+                bottom: 30px;
+            }
+
+            .section:hover {
+                transform: translateX(-5px);
+            }
+        }
+
+        /* Desktop styles */
+        @media (min-width: 1200px) {
+            body {
+                padding: 30px;
+            }
+
+            .content {
+                padding: 50px;
+            }
+
+            .branches {
+                grid-template-columns: repeat(4, 1fr);
+            }
+
+            .container {
+                max-width: 1800px;
+                margin: 0 auto 80px;
+            }
+        }
+
+        /* Print styles */
+        @media print {
+            body {
+                background: white;
+                padding: 0;
+            }
+
+            .zoom-controls {
+                display: none;
+            }
+
+            .branch-content {
+                opacity: 1 !important;
+                transform: scaleY(1) !important;
+                padding: 20px !important;
+                height: auto !important;
+            }
+
+            .branch-header::after {
+                display: none;
+            }
+
+            .container {
+                box-shadow: none;
+            }
+
+            .branch {
+                page-break-inside: avoid;
+            }
+        }
+
+        /* Accessibility improvements */
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+
+        /* Dark mode support */
+        @media (prefers-color-scheme: dark) {
+            body {
+                background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            }
+        }
+
+        /* Fix for iOS Safari */
+        @supports (-webkit-touch-callout: none) {
+            .content {
+                -webkit-transform: translateZ(0);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="zoom-controls">
+        <button class="zoom-btn" onclick="zoomIn()" aria-label="بزرگنمایی" title="بزرگنمایی (Ctrl/Cmd +)">+</button>
+        <button class="zoom-btn reset-btn" onclick="resetZoom()" aria-label="بازنشانی" title="بازنشانی (Ctrl/Cmd 0)">↺ بازگشت</button>
+        <button class="zoom-btn" onclick="zoomOut()" aria-label="کوچکنمایی" title="کوچکنمایی (Ctrl/Cmd -)">−</button>
+    </div>
+
+    <div class="container">
+        <div class="content" id="content">
+            <h1>🦠 نمودار درختی جامع توکسوپلاسموز</h1>
+            <p class="subtitle">Toxoplasmosis Comprehensive Tree Diagram<br> انگل‌شناسی پزشکی - دکتر پقه - 1404</p>
+
+            <div class="root">
+                <div class="root-node">توکسوپلاسما گوندی (Toxoplasma gondii)</div>
+            </div>
+
+            <div class="branches">
+                <!-- چرخه زندگی -->
+                <div class="branch">
+                    <div class="branch-header collapsed" onclick="toggleBranch(this)">
+                        <span class="emoji">🔄</span> چرخه زندگی
+                    </div>
+                    <div class="branch-content collapsed">
+                        <div class="section">
+                            <div class="section-title">میزبان نهایی (گربه‌سانان)</div>
+                            <div class="highlight">گربه‌سانان تنها میزبان نهایی</div>
+                            <div class="item">شیزوگونی و گامتوگونی در روده گربه</div>
+                            <div class="arrow">↓</div>
+                            <div class="item">دفع اووسیست نارس (۲–۲۱ روز)</div>
+                            <div class="arrow">↓</div>
+                            <div class="item">اسپوریلاسیون در محیط (۱–۵ روز)</div>
+                            <div class="arrow">↓</div>
+                            <div class="highlight">اووسیست حاوی ۲ اسپروسیست و ۴ اسپروزوئیت</div>
+                        </div>
+
+                        <div class="section">
+                            <div class="section-title">میزبان واسط (انسان و حیوانات خونگرم)</div>
+                            <div class="item">ورود انگل به بدن (خوردن گوشت یا اووسیست)</div>
+                            <div class="arrow">↓</div>
+                            <div class="item">آزادسازی تاکی‌زوئیت</div>
+                            <div class="arrow">↓</div>
+                            <div class="highlight">اندودیوجنی (تکثیر سریع)</div>
+                            <div class="item">تاکی‌زوئیت (فاز حاد) - تکثیر داخل سلولی</div>
+                            <div class="arrow">↓</div>
+                            <div class="item">درگیری: مغز، خون، قلب، چشم</div>
+                            <div class="arrow">↓</div>
+                            <div class="highlight">برادی‌زوئیت (کیست بافتی – فاز مزمن)</div>
+                            <div class="success">کیست‌های پایدار در بافت‌ها (مادام العمر)</div>
+                        </div>
+
+                        <div class="section">
+                            <div class="section-title">فازهای بیماری</div>
+                            <div class="subsection">
+                                <div class="subsection-title">فاز حاد</div>
+                                <div class="item">• تاکی‌زوئیت فعال</div>
+                                <div class="item">• درگیری مغز، خون، قلب، چشم</div>
+                            </div>
+                            <div class="subsection">
+                                <div class="subsection-title">فاز مزمن</div>
+                                <div class="item">• کیست بافتی پایدار</div>
+                                <div class="item">• ماندگاری مادام العمر</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- راه‌های انتقال -->
+                <div class="branch">
+                    <div class="branch-header collapsed" onclick="toggleBranch(this)">
+                        <span class="emoji">📍</span> راه‌های انتقال
+                    </div>
+                    <div class="branch-content collapsed">
+                        <div class="section">
+                            <div class="section-title">مسیر مستقیم</div>
+                            
+                            <div class="subsection">
+                                <div class="subsection-title">انتقال عمودی (مادر به جنین)</div>
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>سه‌ماهه</th>
+                                            <th>ریسک انتقال</th>
+                                            <th>شدت عوارض</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>اول</td>
+                                            <td>۵٪</td>
+                                            <td>شدید</td>
+                                        </tr>
+                                        <tr>
+                                            <td>دوم</td>
+                                            <td>متوسط</td>
+                                            <td>متوسط</td>
+                                        </tr>
+                                        <tr>
+                                            <td>سوم</td>
+                                            <td>۶۵٪</td>
+                                            <td>خفیف</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                                <div class="note">سه‌ماهه اول: میکرو/هیدروسفالی، سقط جنین</div>
+                                <div class="note">سه‌ماهه سوم: کوریورتینیت</div>
+                            </div>
+
+                            <div class="item">انتقال از طریق شیر و تخم‌مرغ آلوده</div>
+                        </div>
+
+                        <div class="section">
+                            <div class="section-title">مسیر غیرمستقیم</div>
+                            
+                            <div class="subsection">
+                                <div class="subsection-title">گوشت آلوده (برادی‌زوئیت)</div>
+                                <div class="highlight">گوشت نیم‌پز (استیک)</div>
+                                <div class="item">• شیوع بالا: فرانسه، ترکیه، برزیل</div>
+                            </div>
+
+                            <div class="subsection">
+                                <div class="subsection-title">آب و خاک آلوده (اووسیست)</div>
+                                <div class="item">• شیوع بالا در شمال ایران (رطوبت بالا)</div>
+                            </div>
+
+                            <div class="subsection">
+                                <div class="subsection-title">سایر موارد نادر</div>
+                                <div class="item">• پیوند عضو</div>
+                                <div class="item">• انتقال خون</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- گونه‌ها -->
+                <div class="branch">
+                    <div class="branch-header collapsed" onclick="toggleBranch(this)">
+                        <span class="emoji">🧬</span> گونه‌ها و تایپ‌ها
+                    </div>
+                    <div class="branch-content collapsed">
+                        <div class="section">
+                            <div class="section-title">تایپ‌های ژنتیکی</div>
+                            <div class="species-box">تایپ ۱</div>
+                            <div class="item">• بیماری‌زایی بالا</div>
+                            <div class="item">• عفونت‌های شدید</div>
+
+                            <div class="species-box">تایپ ۲</div>
+                            <div class="item">• شایع‌ترین در انسان</div>
+                            <div class="item">• بیماری‌زایی کمتر</div>
+
+                            <div class="species-box">تایپ ۳</div>
+                            <div class="item">• شیوع کمتر</div>
+                            
+                            <div class="species-box">سایر گونه‌های نادر</div>
+                            <div class="item">• تایپ‌های آتیپیک</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- علائم بالینی -->
+                <div class="branch">
+                    <div class="branch-header collapsed" onclick="toggleBranch(this)">
+                        <span class="emoji">🩺</span> علائم بالینی
+                    </div>
+                    <div class="branch-content collapsed">
+                        <div class="section">
+                            <div class="section-title">توکسوپلاسموز اکتسابی</div>
+                            <div class="highlight">۸۰–۹۰٪ بدون علامت</div>
+                            
+                            <div class="subsection">
+                                <div class="subsection-title">درگیری چشمی</div>
+                                <div class="item">• تاری دید</div>
+                                <div class="item">• قرمزی چشم</div>
+                                <div class="item">• فوتوفوبیا (حساسیت به نور)</div>
+                                <div class="item">• درگیری یک‌طرفه یا دوطرفه</div>
+                            </div>
+
+                            <div class="subsection">
+                                <div class="subsection-title">درگیری سیستمیک</div>
+                                <div class="item">• آنسفالیت (در افراد ایمونوساپرس)</div>
+                                <div class="item">• کوریورتینیت</div>
+                                <div class="item">• عقب‌ماندگی ذهنی</div>
+                                <div class="item">• تشنج</div>
+                            </div>
+                        </div>
+
+                        <div class="section">
+                            <div class="section-title">توکسوپلاسموز مادرزادی</div>
+                            <div class="note">ریسک سه‌ماهه اول: کم ولی شدید</div>
+                            <div class="note">ریسک سه‌ماهه سوم: زیاد ولی خفیف</div>
+                            
+                            <div class="highlight">تریاد کلاسیک (Classic Triad):</div>
+                            <div class="item">۱. هیدروسفالی/میکروسفالی</div>
+                            <div class="item">۲. کلسیفیکاسیون داخل مغزی</div>
+                            <div class="item">۳. کوریورتینیت</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- تشخیص -->
+                <div class="branch">
+                    <div class="branch-header collapsed" onclick="toggleBranch(this)">
+                        <span class="emoji">🔬</span> تشخیص
+                    </div>
+                    <div class="branch-content collapsed">
+                        <div class="section">
+                            <div class="section-title">روش‌های مستقیم</div>
+                            <div class="item">• مشاهده تاکی‌زوئیت در WBC</div>
+                            <div class="item">• رنگ‌آمیزی رایت/گیمسا</div>
+                            <div class="item">• تلقیح به موش</div>
+                        </div>
+
+                        <div class="section">
+                            <div class="section-title">سرولوژی (مهم‌ترین روش)</div>
+                            
+                            <div class="subsection">
+                                <div class="subsection-title">IgM و IgG</div>
+                                <div class="item">• IgM: عفونت حاد (2-3 ماه اول)</div>
+                                <div class="item">• IgG: عفونت مزمن یا قدیمی</div>
+                            </div>
+
+                            <div class="subsection">
+                                <div class="subsection-title">Avidity Test</div>
+                                <div class="highlight">تشخیص زمان عفونت</div>
+                                <div class="item">• Low Avidity → عفونت اخیر (< 4 ماه)</div>
+                                <div class="item">• High Avidity → عفونت قدیمی (> 4 ماه)</div>
+                            </div>
+
+                            <div class="subsection">
+                                <div class="subsection-title">تفسیر نتایج IgG/IgM</div>
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>IgM</th>
+                                            <th>IgG</th>
+                                            <th>تفسیر</th>
+                                            <th>اقدام</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>−</td>
+                                            <td>−</td>
+                                            <td>حساس</td>
+                                            <td>نیاز به پیگیری</td>
+                                        </tr>
+                                        <tr>
+                                            <td>+</td>
+                                            <td>+</td>
+                                            <td>مبهم</td>
+                                            <td>بررسی Avidity</td>
+                                        </tr>
+                                        <tr>
+                                            <td>+</td>
+                                            <td>−</td>
+                                            <td>فاز حاد</td>
+                                            <td>تکرار بعد 2 هفته</td>
+                                        </tr>
+                                        <tr>
+                                            <td>−</td>
+                                            <td>+</td>
+                                            <td>فاز مزمن</td>
+                                            <td>ایمن</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                                <div class="success">Low Avidity + IgM/IgG مثبت → فاز حاد → درمان فوری</div>
+                                <div class="success">High Avidity + IgM/IgG مثبت → فاز مزمن → ایمن</div>
+                            </div>
+                        </div>
+
+                        <div class="section">
+                            <div class="section-title">سایر روش‌ها</div>
+                            <div class="item">• PCR (تشخیص DNA انگل)</div>
+                            <div class="item">• WBC (لکوسیت‌ها)</div>
+                            <div class="item">• آمنیوسنتز (بررسی مایع آمنیوتیک)</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- درمان -->
+                <div class="branch">
+                    <div class="branch-header collapsed" onclick="toggleBranch(this)">
+                        <span class="emoji">💊</span> درمان
+                    </div>
+                    <div class="branch-content collapsed">
+                        <div class="section">
+                            <div class="section-title">افراد سالم (عفونت حاد)</div>
+                            <div class="highlight">پیری‌متامین + سولفادیازین + اسید فولینیک</div>
+                            <div class="item">• پیری‌متامین: مهار آنزیم دی‌هیدروفولات ردوکتاز</div>
+                            <div class="item">• سولفادیازین: مهار سنتز فولیک اسید</div>
+                            <div class="item">• اسید فولینیک: جلوگیری از عوارض جانبی (کم‌خونی)</div>
+                        </div>
+
+                        <div class="section">
+                            <div class="section-title">زنان باردار</div>
+                            
+                            <div class="subsection">
+                                <div class="subsection-title">سه‌ماهه اول</div>
+                                <div class="highlight">اسپیرامایسین</div>
+                                <div class="item">• جلوگیری از انتقال به جنین</div>
+                                <div class="item">• کاهش ۶۰٪ ریسک</div>
+                            </div>
+
+                            <div class="subsection">
+                                <div class="subsection-title">سه‌ماهه دوم و سوم</div>
+                                <div class="highlight">پیری‌متامین + اسید فولینیک</div>
+                                <div class="note">سولفادیازین در سه‌ماهه دوم و سوم مجاز است</div>
+                            </div>
+                        </div>
+
+                        <div class="section">
+                            <div class="section-title">درمان تخصصی</div>
+                            
+                            <div class="subsection">
+                                <div class="subsection-title">درگیری چشمی</div>
+                                <div class="item">• کلیندامایسین</div>
+                            </div>
+
+                            <div class="subsection">
+                                <div class="subsection-title">درگیری خونی/سیستمیک</div>
+                                <div class="item">• اتوواکون (ضد کیست)</div>
+                            </div>
+                        </div>
+
+                        <div class="section">
+                            <div class="section-title">واکسن</div>
+                            <div class="success">واکسن دام موجود است</div>
+                            <div class="note">واکسن انسانی در حال تحقیق و توسعه</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="info-footer">
+                <strong style="font-size: clamp(1rem, 4vw, 1.3rem);">🌍 اپیدمیولوژی توکسوپلاسموز</strong>
+                <div class="stats">
+                    <div class="stat-box">
+                        <strong>📊 شیوع جهانی</strong><br>
+                        یک سوم جمعیت جهان آلوده
+                    </div>
+                    <div class="stat-box">
+                        <strong>🇮🇷 شیوع در ایران</strong><br>
+                        شمال ایران: شیوع بالا<br>
+                        (رطوبت بالا → بقای اووسیست)
+                    </div>
+                    <div class="stat-box">
+                        <strong>⚠️ گروه‌های پرخطر</strong><br>
+                        زنان باردار، ایمونوساپرس،<br>
+                        کودکان زیر 5 سال
+                    </div>
+                </div>
+                <p style="margin-top: 15px; opacity: 0.9; font-size: clamp(0.7rem, 2.5vw, 0.85rem);">
+                    📚 مرجع: جلسات انگل‌شناسی پزشکی - دکتر پقه - دانشگاه علوم پزشکی - 1404
+                </p>
+            </div>
+
+            <div class="creator-credit">
+                <span class="creator-icon">👨‍💻</span>
+                <strong>تهیه کننده:</strong> نوید عباسی
+            </div>
+        </div>
+    </div>
+
+    <script>
+        'use strict';
+        
+        let scale = 1;
+        const content = document.getElementById('content');
+        const minScale = 0.6;
+        const maxScale = 3;
+        const scaleStep = 0.15;
+
+        function zoomIn() {
+            scale = Math.min(scale + scaleStep, maxScale);
+            updateZoom();
+        }
+
+        function zoomOut() {
+            scale = Math.max(scale - scaleStep, minScale);
+            updateZoom();
+        }
+
+        function resetZoom() {
+            scale = 1;
+            updateZoom();
+        }
+
+        function updateZoom() {
+            content.style.transform = `scale(${scale})`;
+            // Save zoom level to localStorage
+            try {
+                localStorage.setItem('toxoplasma-zoom', scale.toString());
+            } catch (e) {
+                console.warn('localStorage not available');
+            }
+        }
+
+        function toggleBranch(header) {
+            const content = header.nextElementSibling;
+            
+            header.classList.toggle('collapsed');
+            content.classList.toggle('collapsed');
+        }
+
+        // Restore zoom level on load
+        function restoreState() {
+            try {
+                const savedZoom = localStorage.getItem('toxoplasma-zoom');
+                if (savedZoom) {
+                    scale = parseFloat(savedZoom);
+                    updateZoom();
+                }
+            } catch (e) {
+                console.warn('Could not restore state');
+            }
+        }
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey || e.metaKey) {
+                if (e.key === '=' || e.key === '+') {
+                    e.preventDefault();
+                    zoomIn();
+                } else if (e.key === '-' || e.key === '_') {
+                    e.preventDefault();
+                    zoomOut();
+                } else if (e.key === '0') {
+                    e.preventDefault();
+                    resetZoom();
+                }
+            }
+        });
+
+        // Touch gestures for mobile
+        let touchStartDistance = 0;
+        let lastTap = 0;
+
+        document.addEventListener('touchstart', function(e) {
+            if (e.touches.length === 2) {
+                e.preventDefault();
+                touchStartDistance = Math.hypot(
+                    e.touches[0].pageX - e.touches[1].pageX,
+                    e.touches[0].pageY - e.touches[1].pageY
+                );
+            }
+        }, { passive: false });
+
+        document.addEventListener('touchmove', function(e) {
+            if (e.touches.length === 2) {
+                e.preventDefault();
+                const touchDistance = Math.hypot(
+                    e.touches[0].pageX - e.touches[1].pageX,
+                    e.touches[0].pageY - e.touches[1].pageY
+                );
+                
+                const scaleDiff = touchDistance / touchStartDistance;
+                const newScale = Math.max(minScale, Math.min(maxScale, scale * scaleDiff));
+                
+                if (Math.abs(newScale - scale) > 0.01) {
+                    scale = newScale;
+                    updateZoom();
+                    touchStartDistance = touchDistance;
+                }
+            }
+        }, { passive: false });
+
+        // Double tap to zoom
+        document.addEventListener('touchend', function(e) {
+            const currentTime = new Date().getTime();
+            const tapLength = currentTime - lastTap;
+            
+            if (tapLength < 300 && tapLength > 0) {
+                e.preventDefault();
+                if (Math.abs(scale - 1) < 0.1) {
+                    scale = 1.5;
+                } else {
+                    scale = 1;
+                }
+                updateZoom();
+            }
+            lastTap = currentTime;
+        });
+
+        // Restore state when page loads
+        window.addEventListener('load', restoreState);
+
+        // Smooth scroll for better UX
+        document.querySelectorAll('.branch-header').forEach(header => {
+            header.addEventListener('click', function() {
+                setTimeout(() => {
+                    this.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }, 300);
+            });
+        });
+
+        // Add loading class prevention
+        let isLoading = false;
+        document.querySelectorAll('.branch-header').forEach(header => {
+            header.addEventListener('click', function() {
+                if (isLoading) return;
+                isLoading = true;
+                setTimeout(() => { isLoading = false; }, 300);
+            });
+        });
+    </script>
+</body>
+</html>
